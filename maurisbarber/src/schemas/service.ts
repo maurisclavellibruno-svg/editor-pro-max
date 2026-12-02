@@ -22,6 +22,10 @@ export const serviceSchema = z
       .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
       .optional()
       .default([]),
+    excludedDates: z
+      .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+      .optional()
+      .default([]),
   })
   .superRefine((data, ctx) => {
     if (data.schedulingMode === "CUSTOM_FREQUENCY" && !data.frequencyMinutes) {

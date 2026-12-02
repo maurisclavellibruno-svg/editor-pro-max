@@ -106,6 +106,12 @@ model Service {
   // date — see lib/availability.ts.
   restrictedDates String[] // "YYYY-MM-DD" entries; empty = no restriction
 
+  // The opposite of restrictedDates: this service is bookable every day it
+  // normally would be, EXCEPT these exact dates. For when another service
+  // takes over those specific days instead (e.g. "Corte" steps aside on
+  // 24/12 and 31/12 so only "Corte FESTIVO" shows for those two dates).
+  excludedDates String[] // "YYYY-MM-DD" entries; empty = no exclusion
+
   schedulingMode   SchedulingMode @default(CONSECUTIVE)
   frequencyMinutes Int? // used when schedulingMode = CUSTOM_FREQUENCY
   manualSlots      String[] // "HH:mm" entries, used when schedulingMode = MANUAL

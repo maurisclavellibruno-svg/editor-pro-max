@@ -18,9 +18,14 @@ type ServiceForScheduling = {
   manualSlots: string[];
 };
 
-/** True if this service can be booked at all on `date`, per its restrictedDates (if any). */
-function isDateAllowedForService(service: { restrictedDates: string[] }, date: string): boolean {
-  return service.restrictedDates.length === 0 || service.restrictedDates.includes(date);
+/** True if this service can be booked at all on `date`, per its restrictedDates/excludedDates (if any). */
+function isDateAllowedForService(
+  service: { restrictedDates: string[]; excludedDates: string[] },
+  date: string,
+): boolean {
+  if (service.restrictedDates.length > 0 && !service.restrictedDates.includes(date)) return false;
+  if (service.excludedDates.includes(date)) return false;
+  return true;
 }
 
 /**

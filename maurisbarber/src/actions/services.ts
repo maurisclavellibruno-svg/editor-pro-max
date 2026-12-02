@@ -28,6 +28,7 @@ export async function upsertService(input: unknown) {
     manualSlots: data.schedulingMode === "MANUAL" ? data.manualSlots : [],
     allowsParallel: data.allowsParallel,
     restrictedDates: data.restrictedDates,
+    excludedDates: data.excludedDates,
   };
 
   if (data.id) {

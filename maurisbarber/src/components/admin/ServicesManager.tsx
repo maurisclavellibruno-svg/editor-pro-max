@@ -20,6 +20,7 @@ interface Service {
   manualSlots: string[];
   allowsParallel: boolean;
   restrictedDates: string[];
+  excludedDates: string[];
 }
 
 const emptyForm: Service = {
@@ -36,6 +37,7 @@ const emptyForm: Service = {
   manualSlots: [],
   allowsParallel: false,
   restrictedDates: [],
+  excludedDates: [],
 };
 
 export function ServicesManager({ services }: { services: Service[] }) {
@@ -79,6 +81,8 @@ export function ServicesManager({ services }: { services: Service[] }) {
                   {service.allowsParallel && " · Trabajo en paralelo"}
                   {service.restrictedDates.length > 0 &&
                     ` · Solo ${service.restrictedDates.join(", ")}`}
+                  {service.excludedDates.length > 0 &&
+                    ` · Excepto ${service.excludedDates.join(", ")}`}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -175,6 +179,21 @@ function ServiceFormModal({
 
   function removeRestrictedDate(date: string) {
     setForm((f) => ({ ...f, restrictedDates: f.restrictedDates.filter((d) => d !== date) }));
+  }
+
+  const [newExcludedDate, setNewExcludedDate] = useState("");
+
+  function addExcludedDate() {
+    if (!newExcludedDate || form.excludedDates.includes(newExcludedDate)) return;
+    setForm((f) => ({
+      ...f,
+      excludedDates: [...f.excludedDates, newExcludedDate].sort(),
+    }));
+    setNewExcludedDate("");
+  }
+
+  function removeExcludedDate(date: string) {
+    setForm((f) => ({ ...f, excludedDates: f.excludedDates.filter((d) => d !== date) }));
   }
 
   return (
@@ -330,6 +349,39 @@ function ServiceFormModal({
                 className="rounded-xl border border-line px-3 py-2 text-sm"
               />
               <button type="button" onClick={addRestrictedDate} className="text-sm font-medium text-accent">
+                + Agregar fecha
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line p-4">
+            <p className="text-sm font-semibold text-ink">Fechas en las que NO se puede reservar</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              Lo opuesto a lo anterior: el servicio se reserva normal cualquier día, excepto estas fechas
+              — ej. &ldquo;Corte&rdquo; normal se saca de encima el 24 y 31/12 porque esos días solo se
+              ofrece &ldquo;Corte FESTIVO&rdquo;.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {form.excludedDates.map((date) => (
+                <span
+                  key={date}
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-surface-alt px-3 py-1 text-xs text-ink"
+                >
+                  {date}
+                  <button type="button" onClick={() => removeExcludedDate(date)} className="text-red-600">
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <input
+                type="date"
+                value={newExcludedDate}
+                onChange={(e) => setNewExcludedDate(e.target.value)}
+                className="rounded-xl border border-line px-3 py-2 text-sm"
+              />
+              <button type="button" onClick={addExcludedDate} className="text-sm font-medium text-accent">
                 + Agregar fecha
               </button>
             </div>

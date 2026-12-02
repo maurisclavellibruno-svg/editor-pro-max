@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:fix-launch": "tsx scripts/fix-launch-data.ts",
+    "db:fix-corte-festivo": "tsx scripts/fix-corte-festivo.ts",
     "db:studio": "prisma studio"
   },
   "prisma": {

@@ -32,6 +32,7 @@ export default async function ReservarPage({
         promoEndsAt: s.promoEndsAt,
         specialPrice: s.specialPrice !== null ? Number(s.specialPrice) : null,
         specialDates: s.specialDates,
+        restrictedDates: s.restrictedDates,
       }))}
       employees={employees.map((e) => ({ id: e.id, name: e.name }))}
       address={shop.address}

@@ -22,6 +22,7 @@ export default async function ServiciosPage() {
         manualSlots: s.manualSlots,
         allowsParallel: s.allowsParallel,
         restrictedDates: s.restrictedDates,
+        excludedDates: s.excludedDates,
       }))}
     />
   );

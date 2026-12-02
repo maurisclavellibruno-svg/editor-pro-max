@@ -17,6 +17,7 @@ export interface WizardService extends PriceableService {
   duration: number;
   color: string;
   badge: string | null;
+  restrictedDates: string[];
 }
 
 interface Employee {
@@ -111,19 +112,30 @@ export function BookingWizard({
       .finally(() => setLoadingSlots(false));
   }, [serviceId, employeeId, date]);
 
-  // Pre-fetch which of the next 21 days have zero free slots, so closed/full
+  // Pre-fetch which of the next N days have zero free slots, so closed/full
   // days show grayed out instead of the customer finding out after tapping.
+  // N is normally 21 (3 weeks), but stretches to cover any of the selected
+  // service's restrictedDates that fall further out — a holiday-only
+  // service's two allowed dates might be well beyond the normal window.
   useEffect(() => {
     if (!serviceId || step !== "date") return;
     setLoadingDisabledDates(true);
     const today = new Date();
     const from = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const restrictedDates = selectedService?.restrictedDates ?? [];
+    const daysUntil = (dateStr: string) => {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      const diffMs = target.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+      return Math.round(diffMs / 86_400_000);
+    };
+    const days = Math.min(60, Math.max(21, ...restrictedDates.map((d) => daysUntil(d) + 1)));
     const employeeParam = employeeId ? `&employeeId=${employeeId}` : "";
-    fetch(`/api/disponibilidad/dias?serviceId=${serviceId}&from=${from}&days=21${employeeParam}`)
+    fetch(`/api/disponibilidad/dias?serviceId=${serviceId}&from=${from}&days=${days}${employeeParam}`)
       .then((res) => res.json())
       .then((data) => setDisabledDates(new Set<string>(data.unavailable ?? [])))
       .finally(() => setLoadingDisabledDates(false));
-  }, [serviceId, employeeId, step]);
+  }, [serviceId, employeeId, step, selectedService]);
 
   function selectService(service: WizardService) {
     setServiceId(service.id);
@@ -314,6 +326,7 @@ export function BookingWizard({
                   setDate(d);
                   setStep("time");
                 }}
+                extraDates={selectedService?.restrictedDates}
                 disabledDates={disabledDates}
                 loadingDisabled={loadingDisabledDates}
               />

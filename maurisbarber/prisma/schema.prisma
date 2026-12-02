@@ -406,7 +406,41 @@ model GiftCard {
   expiresAt       DateTime?
   customerId      String?
   customer        Customer? @relation(fields: [customerId], references: [id])
-  createdAt       DateTime  @default(now())
+
+  // Captured when the card is sold, independent of whether the buyer is
+  // already a Customer record — the buyer and the eventual redeemer are
+  // often different people (it's a gift). Required so a card can always be
+  // traced back to who paid for it, not just whoever shows up with the code.
+  buyerName     String  @default("")
+  buyerDocument String  @default("") // cédula
+  buyerPhone    String  @default("")
+  // Photo of the payment transfer, uploaded once Mauris gets it over
+  // WhatsApp — usually added a bit after the card itself is issued, so it's
+  // optional at creation time and filled in from the card's detail page.
+  receiptUrl String?
+
+  transactions GiftCardTransaction[]
+  createdAt    DateTime               @default(now())
+}
+
+enum GiftCardTransactionType {
+  ISSUE
+  REDEEM
+}
+
+// Every movement against a gift card's balance, so there's a record of
+// exactly when and how much was charged — not just the current
+// remainingAmount with no history behind it.
+model GiftCardTransaction {
+  id         String                  @id @default(cuid())
+  giftCardId String
+  giftCard   GiftCard                @relation(fields: [giftCardId], references: [id])
+  type       GiftCardTransactionType
+  amount     Decimal                 @db.Decimal(10, 2) // always positive; direction comes from `type`
+  note       String                  @default("")
+  createdAt  DateTime                @default(now())
+
+  @@index([giftCardId])
 }
 
 // ---------------------------------------------------------------------------

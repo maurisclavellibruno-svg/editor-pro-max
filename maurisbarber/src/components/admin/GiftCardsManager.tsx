@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { deactivateGiftCard, issueGiftCard } from "@/actions/giftcards";
+import { issueGiftCard } from "@/actions/giftcards";
 
 interface GiftCard {
   id: string;
@@ -10,21 +12,42 @@ interface GiftCard {
   initialAmount: number;
   remainingAmount: number;
   active: boolean;
+  buyerName: string;
   customerName: string | null;
   expiresAt: string | null;
 }
 
 export function GiftCardsManager({ giftCards }: { giftCards: GiftCard[] }) {
+  const router = useRouter();
   const [list, setList] = useState(giftCards);
   const [showForm, setShowForm] = useState(false);
+  const [lookup, setLookup] = useState("");
+
+  function goToCode() {
+    if (!lookup.trim()) return;
+    router.push(`/admin/giftcards/${lookup.trim().toUpperCase()}`);
+  }
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-ink">Gift cards</h1>
-        <Button variant="accent" onClick={() => setShowForm(true)}>
-          + Emitir gift card
-        </Button>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={lookup}
+            onChange={(e) => setLookup(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && goToCode()}
+            placeholder="Buscar código (MB-XXXXXX)"
+            className="w-48 rounded-xl border border-line px-3 py-2 text-sm"
+          />
+          <Button variant="outline" onClick={goToCode}>
+            Buscar
+          </Button>
+          <Button variant="accent" onClick={() => setShowForm(true)}>
+            + Emitir gift card
+          </Button>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
@@ -32,7 +55,7 @@ export function GiftCardsManager({ giftCards }: { giftCards: GiftCard[] }) {
           <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted">
             <tr>
               <th className="px-5 py-3">Código</th>
-              <th className="px-5 py-3">Cliente</th>
+              <th className="px-5 py-3">Compró</th>
               <th className="px-5 py-3">Saldo</th>
               <th className="px-5 py-3">Vence</th>
               <th className="px-5 py-3"></th>
@@ -41,24 +64,21 @@ export function GiftCardsManager({ giftCards }: { giftCards: GiftCard[] }) {
           <tbody className="divide-y divide-line">
             {list.map((g) => (
               <tr key={g.id}>
-                <td className="px-5 py-3 font-mono font-medium text-ink">{g.code}</td>
-                <td className="px-5 py-3 text-ink-muted">{g.customerName ?? "—"}</td>
+                <td className="px-5 py-3">
+                  <Link href={`/admin/giftcards/${g.code}`} className="font-mono font-medium text-accent">
+                    {g.code}
+                  </Link>
+                </td>
+                <td className="px-5 py-3 text-ink-muted">{g.buyerName || g.customerName || "—"}</td>
                 <td className="px-5 py-3 text-ink-muted">
                   ${g.remainingAmount} / ${g.initialAmount}
                 </td>
                 <td className="px-5 py-3 text-ink-muted">{g.expiresAt ?? "Sin vencimiento"}</td>
                 <td className="px-5 py-3">
                   {g.active ? (
-                    <button
-                      type="button"
-                      className="text-red-600"
-                      onClick={async () => {
-                        await deactivateGiftCard(g.id);
-                        setList(list.map((x) => (x.id === g.id ? { ...x, active: false } : x)));
-                      }}
-                    >
-                      Desactivar
-                    </button>
+                    <Link href={`/admin/giftcards/${g.code}`} className="text-sm font-medium text-ink-muted hover:text-ink">
+                      Ver / cobrar
+                    </Link>
                   ) : (
                     <span className="text-ink-muted">Inactiva</span>
                   )}
@@ -94,26 +114,36 @@ function IssueGiftCardModal({
   onIssued: (card: GiftCard) => void;
 }) {
   const [amount, setAmount] = useState(1000);
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerDocument, setBuyerDocument] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    const result = await issueGiftCard({ amount, customerPhone, expiresAt });
-    setSaving(false);
-    setIssuedCode(result.code);
-    onIssued({
-      id: crypto.randomUUID(),
-      code: result.code,
-      initialAmount: amount,
-      remainingAmount: amount,
-      active: true,
-      customerName: null,
-      expiresAt: expiresAt || null,
-    });
+    setError(null);
+    try {
+      const result = await issueGiftCard({ amount, buyerName, buyerDocument, buyerPhone, expiresAt });
+      setIssuedCode(result.code);
+      onIssued({
+        id: result.id,
+        code: result.code,
+        initialAmount: amount,
+        remainingAmount: amount,
+        active: true,
+        buyerName,
+        customerName: null,
+        expiresAt: expiresAt || null,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo emitir la gift card");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -126,9 +156,21 @@ function IssueGiftCardModal({
             <p className="mt-1 rounded-xl bg-surface-alt px-4 py-3 font-mono text-lg font-semibold text-ink">
               {issuedCode}
             </p>
-            <Button type="button" variant="accent" className="mt-4 w-full" onClick={onClose}>
-              Listo
-            </Button>
+            <p className="mt-3 text-sm text-ink-muted">
+              Entrá a su página de detalle para ver el QR y subir el comprobante de la transferencia cuando
+              lo recibas.
+            </p>
+            <div className="mt-4 flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
+                Cerrar
+              </Button>
+              <a
+                href={`/admin/giftcards/${issuedCode}`}
+                className="flex flex-1 items-center justify-center rounded-xl bg-accent px-4 text-sm font-medium text-white"
+              >
+                Ver detalle
+              </a>
+            </div>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -142,11 +184,32 @@ function IssueGiftCardModal({
               />
             </label>
             <label className="block text-sm">
-              <span className="mb-1.5 block font-medium text-ink-soft">Teléfono del cliente (opcional)</span>
+              <span className="mb-1.5 block font-medium text-ink-soft">Nombre de quien compra</span>
               <input
                 type="text"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
+                value={buyerName}
+                onChange={(e) => setBuyerName(e.target.value)}
+                required
+                className="w-full rounded-xl border border-line px-4 py-3"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1.5 block font-medium text-ink-soft">Cédula</span>
+              <input
+                type="text"
+                value={buyerDocument}
+                onChange={(e) => setBuyerDocument(e.target.value)}
+                required
+                className="w-full rounded-xl border border-line px-4 py-3"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1.5 block font-medium text-ink-soft">Teléfono</span>
+              <input
+                type="text"
+                value={buyerPhone}
+                onChange={(e) => setBuyerPhone(e.target.value)}
+                required
                 className="w-full rounded-xl border border-line px-4 py-3"
               />
             </label>
@@ -159,6 +222,7 @@ function IssueGiftCardModal({
                 className="w-full rounded-xl border border-line px-4 py-3"
               />
             </label>
+            {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex gap-3 pt-2">
               <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
                 Cancelar

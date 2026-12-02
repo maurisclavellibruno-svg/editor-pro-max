@@ -199,8 +199,17 @@ export async function payWithGiftCard(input: unknown) {
       where: { id: giftCard.id },
       data: { remainingAmount: { decrement: Number(booking.price) } },
     }),
+    prisma.giftCardTransaction.create({
+      data: {
+        giftCardId: giftCard.id,
+        type: "REDEEM",
+        amount: Number(booking.price),
+        note: `Turno pagado (${booking.id})`,
+      },
+    }),
   ]);
   await awardPointsForBooking(booking.id);
 
   revalidatePath("/admin/agenda");
+  revalidatePath(`/admin/giftcards/${giftCard.code}`);
 }

@@ -18,6 +18,7 @@ export default async function GiftCardsPage() {
         initialAmount: Number(g.initialAmount),
         remainingAmount: Number(g.remainingAmount),
         active: g.active,
+        buyerName: g.buyerName,
         customerName: g.customer ? `${g.customer.firstName} ${g.customer.lastName}` : null,
         expiresAt: g.expiresAt ? g.expiresAt.toISOString().slice(0, 10) : null,
       }))}

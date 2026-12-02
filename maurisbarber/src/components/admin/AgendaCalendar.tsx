@@ -97,6 +97,12 @@ export function AgendaCalendar({ employees, services }: { employees: Employee[];
         height="auto"
         slotMinTime="08:00:00"
         slotMaxTime="21:00:00"
+        slotDuration="00:15:00"
+        // Dragging or clicking to create/move a turno can land on any minute
+        // — Mauris packs appointments closer together than a service's own
+        // duration on purpose, so this must never snap to the service's
+        // scheduling increment (that's only for the public booking grid).
+        snapDuration="00:01:00"
         editable
         selectable
         eventDrop={handleEventDrop}
